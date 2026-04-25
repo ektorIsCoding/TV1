@@ -1,0 +1,5 @@
+zone "grupo1.local" {
+    type master;
+    file "/etc/bind/db.grupo1.local";
+    allow-transfer { 10.10.1.11; }; # Allows secondary DNS to sync
+};

@@ -1,0 +1,33 @@
+myhostname = mail.grupo1.local
+mydomain = grupo1.local
+myorigin = $mydomain
+mydestination = localhost
+mynetworks = 10.10.1.0/24 127.0.0.0/8
+mynetworks_style = subnet
+
+# Relay and security settings
+smtpd_relay_restrictions = permit_mynetworks, defer, reject
+smtpd_recipient_restrictions = permit_mynetworks, reject_unauth_destination
+smtpd_client_restrictions = permit
+
+# Virtual mail settings
+virtual_mailbox_domains = grupo1.local
+virtual_mailbox_base = /var/vmail
+virtual_minimum_uid = 5000
+virtual_uid_maps = static:5000
+virtual_gid_maps = static:5000
+
+# Security settings
+smtpd_use_tls = yes
+smtpd_tls_cert_file = /etc/ssl/certs/ssl-cert-snakeoil.pem
+smtpd_tls_key_file = /etc/ssl/private/ssl-cert-snakeoil.key
+smtpd_timeout = 60
+smtpd_helo_timeout = 60
+smtpd_data_timeout = 60
+
+# Message size limit
+message_size_limit = 52428800
+
+# Alias settings
+alias_maps = hash:/etc/aliases
+alias_database = hash:/etc/aliases

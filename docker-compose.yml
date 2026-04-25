@@ -1,0 +1,167 @@
+networks:
+  tv1_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.1.0/24
+
+services:
+  dns-primary:
+    build: ./dns-primary
+    container_name: dns-primary
+    restart: unless-stopped
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.10
+    ports:
+      - "5300:53/udp"
+      - "5300:53/tcp"
+
+  dns-secondary:
+    build: ./dns-secondary
+    container_name: dns-secondary
+    restart: unless-stopped
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.11
+    ports:
+      - "5301:53/udp"
+      - "5301:53/tcp"
+
+  ldap:
+    image: osixia/openldap:latest
+    container_name: ldap
+    restart: unless-stopped
+    environment:
+      - LDAP_ORGANISATION=InovaTech
+      - LDAP_DOMAIN=grupo1.local
+      - LDAP_ADMIN_PASSWORD=admin_password
+      - LDAP_TLS=true
+      - LDAP_TLS_CRT_FILENAME=server.crt
+      - LDAP_TLS_KEY_FILENAME=server.key
+      - LDAP_TLS_VERIFY_CLIENT=never
+    ports:
+      - "389:389"
+      - "636:636"
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.20
+    volumes:
+      - ./data:/var/lib/ldap
+      - ./config:/etc/ldap/slapd.d
+      - ./ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/bootstrap.ldif
+      - ./ssl/server.crt:/opt/container/service/slapd/assets/certs/server.crt
+      - ./ssl/server.key:/opt/container/service/slapd/assets/certs/server.key
+    command: --copy-service
+
+  db:
+    image: mariadb:10.6
+    container_name: db
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=wordpress_db
+      - MYSQL_USER=wp_user
+      - MYSQL_PASSWORD=wp_password
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.50
+    volumes:
+      - db_data:/var/lib/mysql
+
+  inovaportal:
+    build: ./inovaportal
+    container_name: inovaportal
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      - WORDPRESS_DB_HOST=10.10.1.50:3306
+      - WORDPRESS_DB_USER=wp_user
+      - WORDPRESS_DB_PASSWORD=wp_password
+      - WORDPRESS_DB_NAME=wordpress_db
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.40
+    ports:
+      - "8080:80"
+    volumes:
+      - wp_data:/var/www/html
+
+  mail:
+    build: ./mail
+    container_name: mail
+    restart: unless-stopped
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.30
+    ports:
+      - "2525:25" # SMTP
+      - "1430:143" # IMAP
+
+  webmail:
+    image: roundcube/roundcubemail:latest
+    container_name: webmail
+    restart: unless-stopped
+    depends_on:
+      - mail
+    environment:
+      - ROUNDCUBEMAIL_DEFAULT_HOST=10.10.1.30
+      - ROUNDCUBEMAIL_SMTP_SERVER=10.10.1.30
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.35
+    ports:
+      - "8081:80"
+
+  dhcp:
+    build: ./dhcp
+    container_name: dhcp
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.60
+    volumes:
+      - ./dhcp/dhcpd.conf:/etc/dhcp/dhcpd.conf
+
+  client1:
+    image: ubuntu:latest
+    container_name: client1
+    restart: unless-stopped
+    command: sleep infinity
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - tv1_network
+
+  client2:
+    image: ubuntu:latest
+    container_name: client2
+    restart: unless-stopped
+    command: sleep infinity
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - tv1_network
+
+  proxy:
+    image: nginx:latest
+    container_name: proxy
+    restart: unless-stopped
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./ssl:/etc/nginx/certs
+    ports:
+      - "443:443"
+    networks:
+      tv1_network:
+        ipv4_address: 10.10.1.70
+    depends_on:
+      - inovaportal
+      - webmail
+
+volumes:
+  db_data:
+  wp_data:

@@ -1,0 +1,5 @@
+zone "grupo1.local" {
+    type slave;
+    file "/var/cache/bind/db.grupo1.local";
+    masters { 10.10.1.10; };
+};

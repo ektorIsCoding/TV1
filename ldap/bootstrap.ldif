@@ -1,0 +1,62 @@
+# IT Department
+dn: ou=IT,dc=grupo1,dc=local
+objectClass: organizationalUnit
+ou: IT
+
+# Marketing Department
+dn: ou=Marketing,dc=grupo1,dc=local
+objectClass: organizationalUnit
+ou: Marketing
+
+# Support Department
+dn: ou=Support,dc=grupo1,dc=local
+objectClass: organizationalUnit
+ou: Support
+
+# User: Alice (IT)
+dn: uid=alice,ou=IT,dc=grupo1,dc=local
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: alice
+cn: Alice User
+sn: User
+userPassword: 1234
+loginShell: /bin/bash
+uidNumber: 10001
+gidNumber: 10001
+homeDirectory: /home/alice
+
+# User: Bob (Marketing)
+dn: uid=bob,ou=Marketing,dc=grupo1,dc=local
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: bob
+cn: Bob User
+sn: User
+userPassword: 1234
+loginShell: /bin/bash
+uidNumber: 10002
+gidNumber: 10002
+homeDirectory: /home/bob
+
+# User: Charlie (Support)
+dn: uid=charlie,ou=Support,dc=grupo1,dc=local
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: charlie
+cn: Charlie User
+sn: User
+userPassword: 1234
+loginShell: /bin/bash
+uidNumber: 10003
+gidNumber: 10003
+homeDirectory: /home/charlie
